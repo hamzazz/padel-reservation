@@ -21,6 +21,13 @@ class AppUser {
   final int eloMatchesPlayed;
   final int eloWins;
 
+  // WhatsApp bot fields
+  final String status;        // 'active' | 'flagged' | 'blocked'
+  final int credits;
+  final int noShowCount;
+  final int lateCancelCount;
+  final String createdVia;    // 'app' | 'whatsapp'
+
   AppUser({
     required this.id,
     required this.email,
@@ -42,6 +49,11 @@ class AppUser {
     this.eloRating = 1000,
     this.eloMatchesPlayed = 0,
     this.eloWins = 0,
+    this.status = 'active',
+    this.credits = 0,
+    this.noShowCount = 0,
+    this.lateCancelCount = 0,
+    this.createdVia = 'app',
   });
 
   String get fullName => '$firstName $lastName';
@@ -66,6 +78,11 @@ class AppUser {
     int? eloRating,
     int? eloMatchesPlayed,
     int? eloWins,
+    String? status,
+    int? credits,
+    int? noShowCount,
+    int? lateCancelCount,
+    String? createdVia,
   }) =>
       AppUser(
         id: id,
@@ -88,6 +105,11 @@ class AppUser {
         eloRating: eloRating ?? this.eloRating,
         eloMatchesPlayed: eloMatchesPlayed ?? this.eloMatchesPlayed,
         eloWins: eloWins ?? this.eloWins,
+        status: status ?? this.status,
+        credits: credits ?? this.credits,
+        noShowCount: noShowCount ?? this.noShowCount,
+        lateCancelCount: lateCancelCount ?? this.lateCancelCount,
+        createdVia: createdVia ?? this.createdVia,
       );
 
   Map<String, dynamic> toMap() => {
@@ -111,6 +133,11 @@ class AppUser {
         'eloRating': eloRating,
         'eloMatchesPlayed': eloMatchesPlayed,
         'eloWins': eloWins,
+        'status': status,
+        'credits': credits,
+        'noShowCount': noShowCount,
+        'lateCancelCount': lateCancelCount,
+        'createdVia': createdVia,
       };
 
   factory AppUser.fromMap(Map<String, dynamic> m) => AppUser(
@@ -136,6 +163,11 @@ class AppUser {
         eloRating: (m['eloRating'] as int?) ?? 1000,
         eloMatchesPlayed: (m['eloMatchesPlayed'] as int?) ?? 0,
         eloWins: (m['eloWins'] as int?) ?? 0,
+        status: m['status'] as String? ?? 'active',
+        credits: (m['credits'] as int?) ?? 0,
+        noShowCount: (m['noShowCount'] as int?) ?? 0,
+        lateCancelCount: (m['lateCancelCount'] as int?) ?? 0,
+        createdVia: m['createdVia'] as String? ?? 'app',
       );
 }
 

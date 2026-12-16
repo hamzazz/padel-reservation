@@ -230,11 +230,17 @@ class AuthService {
 
   // ── Admin block / unblock ─────────────────────────────────────────────
   Future<void> adminBlockUser(String userId) async {
-    await _users.doc(userId).update({'isBlockedByAdmin': true});
+    await _users.doc(userId).update({
+      'isBlockedByAdmin': true,
+      'status': 'blocked', // sync with WhatsApp bot
+    });
   }
 
   Future<void> adminUnblockUser(String userId) async {
-    await _users.doc(userId).update({'isBlockedByAdmin': false});
+    await _users.doc(userId).update({
+      'isBlockedByAdmin': false,
+      'status': 'active', // sync with WhatsApp bot
+    });
   }
 
   // ── WhatsApp OTP via Meta Cloud API ──────────────────────────────────

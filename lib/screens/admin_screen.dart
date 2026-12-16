@@ -19,6 +19,7 @@ import '../services/tournament_service.dart';
 import '../state/auth_provider.dart';
 import '../state/court_provider.dart';
 import '../theme/app_theme.dart';
+import 'admin_whatsapp_tab.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -51,7 +52,7 @@ class _AdminScreenState extends State<AdminScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
+    _tabs = TabController(length: 5, vsync: this);
     _load();
   }
 
@@ -193,6 +194,7 @@ class _AdminScreenState extends State<AdminScreen>
             Tab(text: 'Utilisateurs'),
             Tab(text: 'Terrains'),
             Tab(text: 'Clubs'),
+            Tab(text: 'Bot WA'),
           ],
         ),
       ),
@@ -205,6 +207,7 @@ class _AdminScreenState extends State<AdminScreen>
                 _buildUsers(),
                 _buildCourts(),
                 _buildClubs(),
+                const AdminWhatsAppTab(),
               ],
             ),
     );
@@ -359,6 +362,20 @@ class _AdminScreenState extends State<AdminScreen>
                         style: TextStyle(
                             fontSize: 10,
                             color: Colors.red,
+                            fontWeight: FontWeight.bold)),
+                  ),
+                if (!isBlocked && u.status == 'flagged')
+                  Container(
+                    margin: const EdgeInsets.only(left: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text('Signalé',
+                        style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.orange,
                             fontWeight: FontWeight.bold)),
                   ),
                 if (u.isAdmin)
@@ -1297,14 +1314,32 @@ class _UserDetailSheet extends StatelessWidget {
           // Info grid
           _infoRow(Icons.phone, 'Téléphone', user.phone.isEmpty ? 'Non renseigné' : user.phone),
           _infoRow(Icons.sports_tennis, 'Niveau', levelLabels[user.level]),
-          // WALLET DISABLED
-          // _infoRow(Icons.account_balance_wallet, 'Wallet', '${user.walletBalance.toStringAsFixed(2)} DH'),
           _infoRow(Icons.people, 'Amis', '${user.friendIds.length} ami(s)'),
           _infoRow(Icons.calendar_today, 'Membre depuis',
               DateFormat('dd/MM/yyyy').format(user.createdAt)),
           if (user.subscriptionType != null)
             _infoRow(Icons.card_membership, 'Abonnement',
                 user.subscriptionType!.toUpperCase()),
+          // WhatsApp bot stats
+          if (user.createdVia == 'whatsapp' || user.lateCancelCount > 0 || user.noShowCount > 0 || user.credits > 0) ...[
+            const Divider(height: 20),
+            Row(
+              children: [
+                const Icon(Icons.smart_toy_outlined, size: 16, color: Color(0xFF25D366)),
+                const SizedBox(width: 6),
+                Text('Stats WhatsApp Bot',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade700)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _infoRow(Icons.credit_card_outlined, 'Crédits', '${user.credits}'),
+            _infoRow(Icons.timer_off_outlined, 'Annulations tardives', '${user.lateCancelCount}/3'),
+            _infoRow(Icons.person_off_outlined, 'Absences non justifiées', '${user.noShowCount}'),
+            _infoRow(Icons.info_outline, 'Statut bot', user.status),
+          ],
           const SizedBox(height: 16),
           if (!user.isAdmin)
             SizedBox(

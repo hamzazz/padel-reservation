@@ -9,6 +9,9 @@ class Reservation {
   final int numberOfPlayers;
   final double totalPrice;
   final DateTime createdAt;
+  final String source;      // 'app' | 'whatsapp'
+  final String state;       // 'confirmed' | 'cancelled' | 'no_show'
+  final String? phoneNumber; // set for whatsapp reservations
 
   Reservation({
     required this.id,
@@ -21,6 +24,9 @@ class Reservation {
     required this.numberOfPlayers,
     required this.totalPrice,
     required this.createdAt,
+    this.source = 'app',
+    this.state = 'confirmed',
+    this.phoneNumber,
   });
 
   Map<String, dynamic> toMap() {
@@ -35,21 +41,27 @@ class Reservation {
       'numberOfPlayers': numberOfPlayers,
       'totalPrice': totalPrice,
       'createdAt': createdAt.toIso8601String(),
+      'source': source,
+      'state': state,
+      if (phoneNumber != null) 'phoneNumber': phoneNumber,
     };
   }
 
   factory Reservation.fromMap(Map<String, dynamic> map) {
     return Reservation(
-      id: map['id'],
+      id: map['id'] ?? '',
       userId: map['userId'] ?? '',
-      courtId: map['courtId'],
-      courtName: map['courtName'],
+      courtId: map['courtId'] ?? '',
+      courtName: map['courtName'] ?? '',
       date: DateTime.parse(map['date']),
-      timeSlot: map['timeSlot'],
-      playerName: map['playerName'],
-      numberOfPlayers: map['numberOfPlayers'],
-      totalPrice: (map['totalPrice'] as num).toDouble(),
+      timeSlot: map['timeSlot'] ?? '',
+      playerName: map['playerName'] ?? '',
+      numberOfPlayers: (map['numberOfPlayers'] as int?) ?? 2,
+      totalPrice: (map['totalPrice'] as num?)?.toDouble() ?? 0,
       createdAt: DateTime.parse(map['createdAt']),
+      source: map['source'] as String? ?? 'app',
+      state: map['state'] as String? ?? 'confirmed',
+      phoneNumber: map['phoneNumber'] as String?,
     );
   }
 }

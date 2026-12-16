@@ -64,7 +64,9 @@ class ReservationService {
     return count >= maxReservations;
   }
 
-  static Map<String, dynamic> _ts(Map<String, dynamic> map) {
+  static Map<String, dynamic> _ts(Map<String, dynamic> map) => tsMap(map);
+
+  static Map<String, dynamic> tsMap(Map<String, dynamic> map) {
     return map.map((k, v) {
       if (v is Timestamp) return MapEntry(k, v.toDate().toIso8601String());
       return MapEntry(k, v);
