@@ -1765,11 +1765,12 @@ class _WhatsAppConfigCard extends StatefulWidget {
 }
 
 class _WhatsAppConfigCardState extends State<_WhatsAppConfigCard> {
-  final _instanceCtrl = TextEditingController();
-  final _tokenCtrl = TextEditingController();
+  final _urlCtrl = TextEditingController();
+  final _keyCtrl = TextEditingController();
   bool _loading = true;
   bool _saving = false;
   bool _expanded = false;
+  bool _obscureKey = true;
 
   @override
   void initState() {
@@ -1779,8 +1780,8 @@ class _WhatsAppConfigCardState extends State<_WhatsAppConfigCard> {
 
   @override
   void dispose() {
-    _instanceCtrl.dispose();
-    _tokenCtrl.dispose();
+    _urlCtrl.dispose();
+    _keyCtrl.dispose();
     super.dispose();
   }
 
@@ -1791,8 +1792,8 @@ class _WhatsAppConfigCardState extends State<_WhatsAppConfigCard> {
           .doc('whatsapp')
           .get();
       if (doc.exists) {
-        _instanceCtrl.text = doc.data()?['instanceId'] ?? '';
-        _tokenCtrl.text = doc.data()?['token'] ?? '';
+        _urlCtrl.text = doc.data()?['botUrl'] ?? '';
+        _keyCtrl.text = doc.data()?['apiKey'] ?? '';
       }
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
@@ -1805,15 +1806,15 @@ class _WhatsAppConfigCardState extends State<_WhatsAppConfigCard> {
           .collection('app_config')
           .doc('whatsapp')
           .set({
-        'instanceId': _instanceCtrl.text.trim(),
-        'token': _tokenCtrl.text.trim(),
+        'botUrl': _urlCtrl.text.trim(),
+        'apiKey': _keyCtrl.text.trim(),
       });
       WhatsAppService.reset();
     } catch (_) {}
     if (mounted) {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Config WhatsApp sauvegardée ✅'),
+          content: Text('Config bot WhatsApp sauvegardée ✅'),
           backgroundColor: Colors.green));
     }
   }
@@ -1856,15 +1857,24 @@ class _WhatsAppConfigCardState extends State<_WhatsAppConfigCard> {
                         child: Text('📲', style: TextStyle(fontSize: 16))),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Notifications WhatsApp',
+                        const Text('Bot WhatsApp — OTP',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 14)),
-                        Text('UltraMsg API — ultramsg.com',
-                            style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        Text(
+                          _urlCtrl.text.isEmpty
+                              ? 'Non configuré'
+                              : _urlCtrl.text.replaceFirst('https://', ''),
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: _urlCtrl.text.isEmpty
+                                  ? Colors.red
+                                  : Colors.grey),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
                   ),
@@ -1890,36 +1900,43 @@ class _WhatsAppConfigCardState extends State<_WhatsAppConfigCard> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
+                            color: Colors.green.shade50,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Text(
-                            '1. Créez un compte sur ultramsg.com\n'
-                            '2. Créez une instance et scannez le QR avec WhatsApp\n'
-                            '3. Copiez l\'Instance ID et le Token ci-dessous',
+                            '1. Copiez l\'URL Railway du bot (ex: web-production-xxxx.up.railway.app)\n'
+                            '2. Ajoutez la variable SEND_API_KEY dans Railway (une clé secrète de votre choix)\n'
+                            '3. Collez les deux valeurs ci-dessous',
                             style: TextStyle(fontSize: 11, height: 1.6),
                           ),
                         ),
                         const SizedBox(height: 12),
                         TextField(
-                          controller: _instanceCtrl,
+                          controller: _urlCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Instance ID',
-                            hintText: 'instance12345',
-                            prefixIcon: Icon(Icons.device_hub),
+                            labelText: 'URL du bot Railway',
+                            hintText: 'https://web-production-xxxx.up.railway.app',
+                            prefixIcon: Icon(Icons.link),
                             isDense: true,
                           ),
                         ),
                         const SizedBox(height: 10),
                         TextField(
-                          controller: _tokenCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Token',
-                            hintText: 'xxxxxxxxxxxxxxxx',
-                            prefixIcon: Icon(Icons.key),
+                          controller: _keyCtrl,
+                          obscureText: _obscureKey,
+                          decoration: InputDecoration(
+                            labelText: 'API Key (SEND_API_KEY)',
+                            hintText: 'clé secrète Railway',
+                            prefixIcon: const Icon(Icons.key),
                             isDense: true,
+                            suffixIcon: IconButton(
+                              icon: Icon(_obscureKey
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined),
+                              onPressed: () =>
+                                  setState(() => _obscureKey = !_obscureKey),
+                            ),
                           ),
-                          obscureText: true,
                         ),
                         const SizedBox(height: 14),
                         SizedBox(

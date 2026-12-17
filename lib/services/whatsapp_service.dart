@@ -1,12 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
+import 'dart:convert';
 
-// WhatsApp notifications via UltraMsg API (ultramsg.com)
-// Admin must set app_config/whatsapp doc in Firestore:
-//   { "instanceId": "...", "token": "..." }
+// Envoie des messages via le bot WhatsApp Baileys (Railway).
+// Admin doit configurer app_config/whatsapp :
+//   { "botUrl": "https://web-production-xxxx.up.railway.app", "apiKey": "..." }
 class WhatsAppService {
-  static String? _instanceId;
-  static String? _token;
+  static String? _botUrl;
+  static String? _apiKey;
   static bool _loaded = false;
 
   static Future<void> _load() async {
@@ -17,42 +18,57 @@ class WhatsAppService {
           .doc('whatsapp')
           .get();
       if (doc.exists) {
-        _instanceId = doc.data()?['instanceId'] as String?;
-        _token = doc.data()?['token'] as String?;
+        _botUrl = doc.data()?['botUrl'] as String?;
+        _apiKey = doc.data()?['apiKey'] as String?;
+        // Fallback: anciens champs UltraMsg ignorés
       }
-      _loaded = true; // only mark loaded after successful read
+      _loaded = true;
     } catch (_) {}
   }
 
   static bool get isConfigured =>
-      _instanceId != null &&
-      _instanceId!.isNotEmpty &&
-      _token != null &&
-      _token!.isNotEmpty;
+      _botUrl != null &&
+      _botUrl!.isNotEmpty &&
+      _apiKey != null &&
+      _apiKey!.isNotEmpty;
 
-  /// Reload config (call after admin saves new credentials)
   static void reset() {
     _loaded = false;
-    _instanceId = null;
-    _token = null;
+    _botUrl = null;
+    _apiKey = null;
   }
 
-  /// Send a WhatsApp message. Fails silently if not configured or phone empty.
+  /// Envoie un message WhatsApp via le bot Railway.
+  /// Fail silencieux si non configuré ou erreur réseau.
   static Future<void> send(String phone, String message) async {
     await _load();
-    if (!isConfigured) return;
+    if (!isConfigured) {
+      print('[WhatsApp] Bot non configuré — message non envoyé');
+      return;
+    }
+
     final p = _normalizePhone(phone);
     if (p.isEmpty) return;
+
     try {
-      await http
+      final url = Uri.parse('${_botUrl!.trimRight()}/send');
+      final response = await http
           .post(
-            Uri.parse('https://api.ultramsg.com/$_instanceId/messages/chat'),
-            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-            body: 'token=$_token&to=${Uri.encodeComponent(p)}'
-                '&body=${Uri.encodeComponent(message)}&priority=10',
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': _apiKey!,
+            },
+            body: jsonEncode({'phone': p, 'message': message}),
           )
           .timeout(const Duration(seconds: 10));
-    } catch (_) {}
+
+      if (response.statusCode != 200) {
+        print('[WhatsApp] Erreur /send ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      print('[WhatsApp] Erreur envoi: $e');
+    }
   }
 
   static String _normalizePhone(String raw) {
